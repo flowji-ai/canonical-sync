@@ -20,6 +20,7 @@
 #
 
 set -e
+set -o pipefail  # Catch errors in pipes
 
 # Configuration
 CANONICAL_DIR=".canonical/skills"
@@ -203,7 +204,9 @@ for agent in $ENABLED_AGENTS; do
   # Handle pruning if enabled
   if [[ "$PRUNE" == true ]]; then
     log_verbose "  Checking for stale skills to remove..."
-    for managed_skill in $MANAGED_SKILLS; do
+    # Use while loop to handle skill names with spaces
+    while IFS= read -r managed_skill; do
+      [[ -z "$managed_skill" ]] && continue
       # Check if this skill still exists in canonical
       if [[ ! -d "$CANONICAL_DIR/$managed_skill" ]]; then
         SKILL_PATH="$AGENT_SKILLS_DIR/$managed_skill"
@@ -213,7 +216,7 @@ for agent in $ENABLED_AGENTS; do
           TOTAL_REMOVED=$((TOTAL_REMOVED + 1))
         fi
       fi
-    done
+    done <<< "$MANAGED_SKILLS"
   fi
 
   # Update manifest
@@ -232,11 +235,19 @@ log_info ""
 if [[ ${#SKILLS[@]} -eq 0 ]]; then
   log_info "✓ No skills to sync"
 else
-  log_info "✓ Synced ${#SKILLS[@]} skill(s) to $(echo "$ENABLED_AGENTS" | wc -w | tr -d ' ') agent(s)"
+  AGENT_COUNT=$(echo "$ENABLED_AGENTS" | wc -w | tr -d ' ')
+  log_info "✓ Synced ${#SKILLS[@]} skill(s) to $AGENT_COUNT agent(s)"
 fi
 
 if [[ "$PRUNE" == true && $TOTAL_REMOVED -gt 0 ]]; then
   log_info "✓ Removed $TOTAL_REMOVED stale skill(s)"
+fi
+
+# Check if any syncs failed
+TOTAL_EXPECTED=$((${#SKILLS[@]} * $(echo "$ENABLED_AGENTS" | wc -w | tr -d ' ')))
+if [[ $TOTAL_SYNCED -lt $TOTAL_EXPECTED ]]; then
+  log_error "Some skills failed to sync ($TOTAL_SYNCED/$TOTAL_EXPECTED)"
+  exit 1
 fi
 
 exit 0

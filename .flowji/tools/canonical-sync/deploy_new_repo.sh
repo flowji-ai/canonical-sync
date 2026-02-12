@@ -153,8 +153,9 @@ else
   ENABLED_LIST="none"
 fi
 
-# Replace placeholder in template
-MANAGED_BLOCK=$(sed "s/{{ENABLED_AGENTS}}/$ENABLED_LIST/g" "$TEMPLATE")
+# Replace placeholder in template (escape special chars for sed)
+ENABLED_LIST_ESCAPED=$(echo "$ENABLED_LIST" | sed 's/[&/\]/\\&/g')
+MANAGED_BLOCK=$(sed "s/{{ENABLED_AGENTS}}/$ENABLED_LIST_ESCAPED/g" "$TEMPLATE")
 
 # Update or create AGENTS.md
 if [[ -f "$AGENTS_MD" ]]; then
