@@ -105,17 +105,22 @@ fi
 echo ""
 echo "3. Auto-discovering agents..."
 DISCOVERED_AGENTS=()
-declare -A AGENT_DIRS=(
-  ["claude"]=".claude"
-  ["codex"]=".codex"
-  ["opencode"]=".opencode"
-  ["gemini"]=".gemini"
-  ["copilot"]=".github"
-  ["qwen"]=".qwen"
-)
 
-for agent in "${!AGENT_DIRS[@]}"; do
-  dir="${AGENT_DIRS[$agent]}"
+# Map agent names to directories (Bash 3.2 compatible — no associative arrays)
+agent_dir_for() {
+  case "$1" in
+    claude)   echo ".claude" ;;
+    codex)    echo ".codex" ;;
+    opencode) echo ".opencode" ;;
+    gemini)   echo ".gemini" ;;
+    copilot)  echo ".github" ;;
+    qwen)     echo ".qwen" ;;
+  esac
+}
+
+AGENT_NAMES=(claude codex opencode gemini copilot qwen)
+for agent in "${AGENT_NAMES[@]}"; do
+  dir=$(agent_dir_for "$agent")
   if [[ -d "$TARGET_REPO/$dir" ]]; then
     DISCOVERED_AGENTS+=("$agent")
     echo "   ✓ Found: $agent ($dir)"
@@ -176,10 +181,13 @@ MANAGED_BLOCK=$(sed "s/{{ENABLED_AGENTS}}/$ENABLED_LIST_ESCAPED/g" "$TEMPLATE")
 if [[ -f "$AGENTS_MD" ]]; then
   # Check if managed block exists
   if grep -q "<!-- canonical-sync:start -->" "$AGENTS_MD"; then
-    # Replace existing block
-    awk -v block="$MANAGED_BLOCK" '
+    # Replace existing block (write new block to temp file for awk to read)
+    BLOCK_TMP=$(mktemp)
+    echo "$MANAGED_BLOCK" > "$BLOCK_TMP"
+    awk -v blockfile="$BLOCK_TMP" '
       /<!-- canonical-sync:start -->/ {
-        print block
+        while ((getline line < blockfile) > 0) print line
+        close(blockfile)
         skip=1
         next
       }
@@ -189,6 +197,7 @@ if [[ -f "$AGENTS_MD" ]]; then
       }
       !skip
     ' "$AGENTS_MD" > "$AGENTS_MD.tmp"
+    rm -f "$BLOCK_TMP"
     mv "$AGENTS_MD.tmp" "$AGENTS_MD"
     echo "   ✓ Updated existing managed block in AGENTS.md"
   else

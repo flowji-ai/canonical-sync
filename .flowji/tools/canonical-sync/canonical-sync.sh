@@ -88,6 +88,12 @@ if [[ ! -f "$CONFIG_FILE" ]]; then
   exit 1
 fi
 
+# Validate config is valid JSON
+if ! jq empty "$CONFIG_FILE" 2>/dev/null; then
+  log_error "Invalid JSON in $CONFIG_FILE"
+  exit 1
+fi
+
 # Read config
 log_verbose "Reading configuration from $CONFIG_FILE"
 SKILLS_SYNC_ENABLED=$(jq -r '.sync_types.skills // false' "$CONFIG_FILE")
@@ -220,13 +226,20 @@ for agent in $ENABLED_AGENTS; do
   fi
 
   # Update manifest
+  if [[ ${#NEW_MANAGED_SKILLS[@]} -eq 0 ]]; then
+    SKILLS_JSON="[]"
+  else
+    SKILLS_JSON=$(printf '%s\n' "${NEW_MANAGED_SKILLS[@]}" | jq -R . | jq -s .)
+  fi
+
   MANIFEST_JSON=$(jq -n \
     --arg version "1.0" \
     --arg updated "$(date -u +%Y-%m-%dT%H:%M:%SZ)" \
-    --argjson skills "$(printf '%s\n' "${NEW_MANAGED_SKILLS[@]}" | jq -R . | jq -s .)" \
+    --argjson skills "$SKILLS_JSON" \
     '{version: $version, last_sync: $updated, skills: $skills}')
 
-  echo "$MANIFEST_JSON" > "$MANIFEST_PATH"
+  echo "$MANIFEST_JSON" > "${MANIFEST_PATH}.tmp"
+  mv "${MANIFEST_PATH}.tmp" "$MANIFEST_PATH"
   log_verbose "  Updated manifest: $MANIFEST_PATH"
 done
 

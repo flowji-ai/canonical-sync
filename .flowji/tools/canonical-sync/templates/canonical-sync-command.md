@@ -1,28 +1,44 @@
-# Canonical Sync Command
+# Canonical Sync
 
-You are being asked to run the Canonical Sync tool, which maintains a single source of truth for AI agent skills.
+Sync AI agent skills from `.canonical/skills/` to all enabled agent directories.
 
-## What to do
+## User Input
 
-1. **Check if canonical-sync is deployed in the current project:**
-   - Look for `.flowji/tools/canonical-sync/` directory
+```
+$ARGUMENTS
+```
 
-2. **If NOT deployed:**
-   - Copy the canonical-sync tool from `{{CANONICAL_SYNC_HOME}}/.flowji/tools/canonical-sync/` to the current project's `.flowji/tools/canonical-sync/`
-   - Create `.canonical/skills/` directory if it doesn't exist (with `.gitkeep`)
-   - Auto-discover existing agent directories (`.claude/`, `.codex/`, `.opencode/`, `.gemini/`, `.github/`, `.qwen/`)
-   - Create `.canonical/sync-config.json` based on the default config, enabling discovered agents
-   - Update AGENTS.md with the canonical-sync managed block
-   - Add .gitignore entries if needed
-   - Report what agents were auto-detected and that deployment is complete
+Arguments are optional. Supported flags: `--prune` (remove stale skills), `--verbose` (detailed output).
 
-3. **If already deployed:**
-   - Run `bash .flowji/tools/canonical-sync/canonical-sync.sh` to sync skills from `.canonical/skills/` to each enabled agent's skills directory
-   - Report what was synced or confirm everything is up to date
+## Execution
 
-## Important Notes
+1. **Check deployment status:**
+   - If `.flowji/tools/canonical-sync/` exists in the current project, go to step 3
+   - If it does NOT exist, go to step 2
 
-- The source repo location is embedded in this template as: `{{CANONICAL_SYNC_HOME}}`
-- Skills are copied (not symlinked) for maximum agent compatibility
-- Each repo is self-contained once deployed
-- Only enabled agents in `.canonical/sync-config.json` are targeted
+2. **Deploy (first time only):**
+   Run the deploy script from the source repo:
+   ```bash
+   bash "{{CANONICAL_SYNC_HOME}}/.flowji/tools/canonical-sync/deploy_new_repo.sh" "$(pwd)"
+   ```
+   - ERROR: If the script exits non-zero, report the error and stop
+   - After deployment, continue to step 3
+
+3. **Sync skills:**
+   Run the sync script from the current project:
+   ```bash
+   bash .flowji/tools/canonical-sync/canonical-sync.sh $ARGUMENTS
+   ```
+   - Pass through any user arguments (`--prune`, `--verbose`)
+   - ERROR: If the script exits non-zero, report the error output
+
+4. **Report results:**
+   - Summarize what was synced (skill count, agent count)
+   - If `--prune` was used, report what was removed
+
+## Reference
+
+- Source repo: `{{CANONICAL_SYNC_HOME}}`
+- Config: `.canonical/sync-config.json` (enable/disable agents)
+- Skills source: `.canonical/skills/` (single source of truth)
+- Manifest: `.canonical-sync-manifest.json` in each agent's skills dir (tracks synced skills)
