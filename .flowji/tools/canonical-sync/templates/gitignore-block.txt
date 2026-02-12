@@ -1,0 +1,3 @@
+# canonical-sync:start — do not edit this block
+# (no entries needed for v1 — all canonical-sync files are committed)
+# canonical-sync:end

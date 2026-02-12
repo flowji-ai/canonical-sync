@@ -12,7 +12,7 @@ You are building **Canonical Sync** — a per-project tool that maintains a sing
 
 Every AI coding agent expects skills in its own directory. Without this tool, developers either manually duplicate skills into each agent folder (error-prone, out-of-sync) or use symlinks (unreliable — see Agent Compatibility below). Canonical Sync uses **file copies** as the sync mechanism because copy-based sync is more reliable across agents than symlinks.
 
-The tool gets deployed into other project repos and runs there. The same distribution pattern as Flowji's git-commit-summaries tool.
+The tool gets deployed into other project repos and runs there locally.
 
 ## Architecture Decisions (Already Made)
 
@@ -39,15 +39,12 @@ This is the structure of the canonical-sync source repository (the repo you are 
 │           ├── deploy_new_repo.sh         # Deploy tool to a target repo
 │           ├── init_from_repo.sh          # Team member init (post-clone)
 │           ├── install_global_command.sh   # Install /canonical-sync command
-│           ├── update_repo.sh             # Update tool in a target repo
-│           ├── update_all.sh              # Batch update all registered repos
 │           ├── config/
 │           │   └── default-agents.json    # Default agent configuration
 │           └── templates/
 │               ├── canonical-sync-command.md   # Claude Code /command template
 │               ├── agents-md-block.md         # AGENTS.md managed block template
 │               └── gitignore-block.txt        # .gitignore additions template
-├── deployment-registry.json
 ├── AGENTS.md
 ├── CHANGELOG.md
 ├── INSTALL.md
@@ -55,7 +52,7 @@ This is the structure of the canonical-sync source repository (the repo you are 
 └── VERSION
 ```
 
-When deployed to a target repo, only `.flowji/tools/canonical-sync/` and `.canonical/` (if not already present) are copied across. The deployment-registry, docs, and version files stay in the source repo only.
+When deployed to a target repo, only `.flowji/tools/canonical-sync/` and `.canonical/` (if not already present) are copied across. The docs and version files stay in the source repo only.
 
 ## Core Script: `canonical-sync.sh`
 
@@ -211,37 +208,6 @@ The managed block in AGENTS.md should explain:
 Keep this concise — a few short paragraphs, not a manual.
 
 If AGENTS.md doesn't exist, create it with just the managed block. If it exists, insert the managed block at the end (or replace an existing block if delimiters are found).
-
-## Update Scripts
-
-### `update_repo.sh`
-
-Updates canonical-sync tool files in a single target repo. Does NOT touch `.canonical/skills/` content, `sync-config.json`, or agent skill directories — only updates the tool scripts themselves.
-
-Usage: `./update_repo.sh /path/to/target/repo`
-
-### `update_all.sh`
-
-Reads `deployment-registry.json` and runs `update_repo.sh` on every registered repo with `"status": "active"`.
-
-## Deployment Registry
-
-`deployment-registry.json` tracks which repos have canonical-sync deployed. Lives in the source repo only, not in target repos.
-
-```json
-{
-  "schema_version": "1.0",
-  "last_updated": "2026-02-12T00:00:00+11:00",
-  "repositories": [
-    {
-      "path": "/Users/ostiimac/Forge/...",
-      "version": "v0.1.0",
-      "last_synced": "2026-02-12",
-      "status": "active"
-    }
-  ]
-}
-```
 
 ## .gitignore Additions
 

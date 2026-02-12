@@ -1,0 +1,15 @@
+{
+  "version": "1.0",
+  "sync_types": {
+    "skills": true,
+    "commands": false
+  },
+  "agents": {
+    "claude":   { "enabled": false, "skills_dir": ".claude/skills" },
+    "codex":    { "enabled": false, "skills_dir": ".codex/skills" },
+    "opencode": { "enabled": false, "skills_dir": ".opencode/skills" },
+    "gemini":   { "enabled": false, "skills_dir": ".gemini/skills" },
+    "copilot":  { "enabled": false, "skills_dir": ".github/skills" },
+    "qwen":     { "enabled": false, "skills_dir": ".qwen/skills" }
+  }
+}
