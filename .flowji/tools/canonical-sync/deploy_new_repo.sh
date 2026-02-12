@@ -79,12 +79,27 @@ else
 fi
 echo "   ✓ Tool files copied to .flowji/tools/canonical-sync/"
 
-# Step 2: Create .canonical/skills/ directory
+# Step 2: Create .canonical/skills/ directory and copy canonical-sync skill
 echo ""
 echo "2. Setting up .canonical/skills/ directory..."
 mkdir -p "$TARGET_REPO/.canonical/skills"
 touch "$TARGET_REPO/.canonical/skills/.gitkeep"
-echo "   ✓ Created .canonical/skills/"
+
+# Copy the canonical-sync skill if it exists in source repo
+CANONICAL_SYNC_SKILL="$SOURCE_REPO/.canonical/skills/canonical-sync"
+if [[ -d "$CANONICAL_SYNC_SKILL" ]]; then
+  mkdir -p "$TARGET_REPO/.canonical/skills/canonical-sync"
+  if command -v rsync &> /dev/null; then
+    rsync -a "$CANONICAL_SYNC_SKILL/" "$TARGET_REPO/.canonical/skills/canonical-sync/"
+  else
+    cp -r "$CANONICAL_SYNC_SKILL/"* "$TARGET_REPO/.canonical/skills/canonical-sync/"
+  fi
+  echo "   ✓ Created .canonical/skills/"
+  echo "   ✓ Copied canonical-sync skill (self-documenting)"
+else
+  echo "   ✓ Created .canonical/skills/"
+  echo "   ⚠ canonical-sync skill not found in source repo"
+fi
 
 # Step 3: Auto-discover agents
 echo ""
